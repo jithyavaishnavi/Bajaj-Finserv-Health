@@ -1,17 +1,16 @@
 package com.example.demo;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.http.*;
 import org.springframework.web.client.RestTemplate;
-import java.util.HashMap;
-import java.util.Map;
 
 @SpringBootApplication
 public class DemoApplication implements CommandLineRunner {
-
-    private final RestTemplate restTemplate = new RestTemplate();
 
     public static void main(String[] args) {
         SpringApplication.run(DemoApplication.class, args);
@@ -19,61 +18,68 @@ public class DemoApplication implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        System.out.println("DemoApplication is running!");
+        RestTemplate restTemplate = new RestTemplate();
 
-        // 1️⃣ Generate Webhook
-        String webhookGenerationUrl = "https://bfhldevapigw.healthrx.co.in/hiring/generateWebhook/JAVA";
+        // Step 1: Generate Webhook
+        String generateWebhookUrl = "https://bfhldevapigw.healthrx.co.in/hiring/generateWebhook/JAVA";
+
         Map<String, String> requestBody = new HashMap<>();
         requestBody.put("name", "John Doe");
-        requestBody.put("regNo", "REG12347");
+        requestBody.put("regNo", "REG12347"); // Change as needed
         requestBody.put("email", "john@example.com");
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+
         HttpEntity<Map<String, String>> requestEntity = new HttpEntity<>(requestBody, headers);
 
-        ResponseEntity<Map> response = restTemplate.postForEntity(webhookGenerationUrl, requestEntity, Map.class);
+        System.out.println("Sending request to generate webhook...");
+        ResponseEntity<Map> response = restTemplate.postForEntity(generateWebhookUrl, requestEntity, Map.class);
 
-        Map<String, String> body = response.getBody();
-        if (body == null || !body.containsKey("webhook") || !body.containsKey("accessToken")) {
-            System.err.println("Failed to get webhook or token.");
+        if (response.getStatusCode() != HttpStatus.OK) {
+            System.out.println("Failed to generate webhook. Status: " + response.getStatusCode());
             return;
         }
 
-        String webhookUrl = body.get("webhook");
-        String accessToken = body.get("accessToken");
+        Map<String, Object> responseBody = response.getBody();
+        String webhookUrl = (String) responseBody.get("webhook");
+        String accessToken = (String) responseBody.get("accessToken");
 
         System.out.println("Webhook URL: " + webhookUrl);
         System.out.println("Access Token: " + accessToken);
 
-        // 2️⃣ Determine Question Type (Odd/Even)
-        String regNo = "REG12347";
-        int lastDigit = Character.getNumericValue(regNo.charAt(regNo.length() - 1));
-        String questionType = (lastDigit % 2 == 0) ? "Even Question" : "Odd Question";
-        System.out.println("Assigned question type: " + questionType);
+        // Step 2: Determine assigned question type (odd/even)
+        String regNo = requestBody.get("regNo");
+        int lastDigit = Integer.parseInt(regNo.replaceAll("\\D", "").substring(regNo.replaceAll("\\D", "").length() - 1));
+        boolean isOdd = lastDigit % 2 != 0;
 
-        // 3️⃣ Solve SQL (placeholder logic)
-        String finalSQLQuery = "SELECT * FROM users;";
-        System.out.println("Final SQL Query: " + finalSQLQuery);
+        // Step 3: Solve the question (hardcoded for demo)
+        String finalSqlQuery;
+        if (isOdd) {
+            finalSqlQuery = "SELECT name, age FROM employees WHERE department = 'Sales';"; // Odd question
+        } else {
+            finalSqlQuery = "SELECT * FROM orders WHERE total > 1000;"; // Even question example
+        }
 
-        // 4️⃣ Submit SQL to Webhook
+        System.out.println("Final SQL Query: " + finalSqlQuery);
+
+        // Step 4: Submit the final SQL query to the webhook URL
+        HttpHeaders submitHeaders = new HttpHeaders();
+        submitHeaders.setContentType(MediaType.APPLICATION_JSON);
+        submitHeaders.setBearerAuth(accessToken);
+
+        Map<String, String> submitBody = new HashMap<>();
+        submitBody.put("finalQuery", finalSqlQuery);
+
+        HttpEntity<Map<String, String>> submitRequest = new HttpEntity<>(submitBody, submitHeaders);
+
+        System.out.println("Sending webhook POST request...");
         try {
-            HttpHeaders submitHeaders = new HttpHeaders();
-            submitHeaders.setContentType(MediaType.APPLICATION_JSON);
-
-            // ⚡ HealthRx requires raw token (no 'Bearer')
-            submitHeaders.set("Authorization", accessToken);
-
-            Map<String, String> submitBody = new HashMap<>();
-            submitBody.put("finalQuery", finalSQLQuery);
-
-            HttpEntity<Map<String, String>> submitRequest = new HttpEntity<>(submitBody, submitHeaders);
-
             ResponseEntity<String> submitResponse = restTemplate.postForEntity(webhookUrl, submitRequest, String.class);
-            System.out.println("Webhook submission response: " + submitResponse.getStatusCode());
+            System.out.println("Webhook submission status: " + submitResponse.getStatusCode());
             System.out.println("Response body: " + submitResponse.getBody());
         } catch (Exception e) {
-            System.err.println("Webhook call failed: " + e.getMessage());
+            System.out.println("Webhook submission failed: " + e.getMessage());
         }
     }
 }

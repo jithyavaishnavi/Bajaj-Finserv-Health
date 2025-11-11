@@ -1,63 +1,44 @@
 package com.example.demo;
 
-import java.util.HashMap;
-import java.util.Map;
-
-import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 public class WebhookService {
 
-    private final RestTemplate restTemplate;
+    public void submitFinalQuery(String webhookUrl, String accessToken, String finalQuery) {
+        try {
+            RestTemplate restTemplate = new RestTemplate();
 
-    public WebhookService(RestTemplateBuilder builder) {
-        this.restTemplate = builder.build();
-    }
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            // Correct Bearer token header
+            headers.set("Authorization", "Bearer " + accessToken);
 
-    public void executeWorkflow() {
-        // 1. Generate webhook
-        String url = "https://bfhldevapigw.healthrx.co.in/hiring/generateWebhook/JAVA";
+            Map<String, String> payload = new HashMap<>();
+            payload.put("finalQuery", finalQuery);
 
-        Map<String, String> requestBody = new HashMap<>();
-        requestBody.put("name", "John Doe");
-        requestBody.put("regNo", "REG12347");
-        requestBody.put("email", "john@example.com");
+            HttpEntity<Map<String, String>> request = new HttpEntity<>(payload, headers);
 
-        ResponseEntity<Map> response = restTemplate.postForEntity(url, requestBody, Map.class);
+            System.out.println("Sending webhook POST request...");
+            System.out.println("Webhook URL: " + webhookUrl);
+            System.out.println("Authorization: Bearer " + accessToken);
+            System.out.println("Payload: " + payload);
 
-        String webhookUrl = (String) response.getBody().get("webhook");
-        String accessToken = (String) response.getBody().get("accessToken");
+            ResponseEntity<String> response = restTemplate.postForEntity(webhookUrl, request, String.class);
 
-        // 2. Decide which SQL to solve
-        String regNo = "REG12347";
-        int lastDigit = Integer.parseInt(regNo.substring(regNo.length() - 1));
-        String sqlQuery = (lastDigit % 2 == 0) ? solveQuestion2() : solveQuestion1();
+            if (response.getStatusCode() == HttpStatus.OK) {
+                System.out.println("Webhook submitted successfully: " + response.getBody());
+            } else {
+                System.err.println("Webhook submission failed: " + response.getStatusCode());
+            }
 
-        // 3. Submit final query
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(accessToken);
-
-        Map<String, String> body = new HashMap<>();
-        body.put("finalQuery", sqlQuery);
-
-        HttpEntity<Map<String, String>> entity = new HttpEntity<>(body, headers);
-
-        ResponseEntity<String> result = restTemplate.postForEntity(webhookUrl, entity, String.class);
-        System.out.println("Submission response: " + result.getBody());
-    }
-
-    private String solveQuestion1() {
-        return "SELECT ... FROM ..."; // Replace with your SQL for Question 1
-    }
-
-    private String solveQuestion2() {
-        return "SELECT ... FROM ..."; // Replace with your SQL for Question 2
+        } catch (Exception e) {
+            System.err.println("Webhook call failed: " + e.getMessage());
+        }
     }
 }
