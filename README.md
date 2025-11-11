@@ -1,117 +1,33 @@
-# Bajaj Finserv Health - Spring Boot Webhook App
+# Bajaj-Finserv-Health - Spring Boot Assignment
 
 ## Overview
-This Spring Boot application demonstrates a backend workflow for an assignment involving automated SQL problem solving and webhook submission.  
+This Spring Boot application automates the following workflow:
 
-On startup, the application:  
-1. Sends a POST request to generate a webhook.  
-2. Solves a SQL problem based on the assigned question.  
-3. Submits the final SQL query to the returned webhook URL using a JWT token.  
-
-The entire flow is triggered automatically on application startup — **no REST endpoints are required** to trigger the process.  
-
----
+1. On startup, it sends a POST request to generate a webhook.
+2. Based on the response, it solves a SQL problem and generates the final query.
+3. Submits the final SQL query to the webhook URL using the provided JWT token.
+4. Fully automated without requiring any controller or endpoint trigger.
 
 ## Features
-- **Startup-triggered Webhook Generation**  
-- **Dynamic SQL Problem Handling**  
-- **JWT-secured Webhook Submission**  
-- **Runnable JAR packaged for easy execution**  
-- **Spring Boot 3.5.7 + Java 24 compatible**
+- Startup-triggered webhook generation
+- Dynamic SQL query handling based on registration number
+- Webhook submission using JWT Authorization
+- Packaged as a runnable JAR
 
----
+## Setup & Run
+1. Clone the repository:
 
-## Project Structure
-demo/
-├── src/
-│ ├── main/java/com/example/demo/ # Application source code
-│ └── main/resources/ # Application resources
-├── target/ # Compiled classes & packaged JAR
-│ └── demo-0.0.1-SNAPSHOT.jar # Runnable Spring Boot JAR
-├── pom.xml # Maven build configuration
-└── README.md # Project documentation
-
-yaml
-Copy code
-
----
-
-## Prerequisites
-- Java JDK 24  
-- Maven 3.x  
-- Internet access to call the webhook API  
-
----
-
-## How to Build and Run
-
-1. **Clone the repository:**
 ```bash
 git clone https://github.com/jithyavaishnavi/Bajaj-Finserv-Health.git
 cd Bajaj-Finserv-Health
-Build the project with Maven:
+Build the JAR:
 
 bash
 Copy code
 mvn clean package
-Run the packaged JAR:
+Run the application:
 
 bash
 Copy code
 java -jar target/demo-0.0.1-SNAPSHOT.jar
-On execution, the app will:
-
-Generate a webhook and access token.
-
-Solve the SQL problem.
-
-Submit the final query to the webhook automatically.
-
-Webhook Flow
-Generate Webhook:
-
-perl
-Copy code
-POST https://bfhldevapigw.healthrx.co.in/hiring/generateWebhook/JAVA
-Body:
-{
-  "name": "John Doe",
-  "regNo": "REG12347",
-  "email": "john@example.com"
-}
-Receive Response:
-
-webhook URL
-
-accessToken (JWT)
-
-Solve SQL Question (based on last two digits of your registration number).
-
-Submit Final SQL Query:
-
-makefile
-Copy code
-POST <webhook>
-Headers: Authorization: Bearer <accessToken>
-Body:
-{
-  "finalQuery": "YOUR_SQL_QUERY_HERE"
-}
-Dependencies
-Spring Boot 3.5.7
-
-Spring Web (RestTemplate)
-
-Maven Compiler Plugin
-
-Mockito & ByteBuddy (for testing)
-
-Note: Duplicate org.json.JSONObject warnings are resolved using Maven exclusions.
-
-Downloadable JAR
-Publicly downloadable JAR link (GitHub Releases):
-
-Download demo-0.0.1-SNAPSHOT.jar
-
-
-
+On startup, the app will automatically generate the webhook, solve the SQL, and attempt to submit it.
